@@ -17,9 +17,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -27,23 +24,47 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.ufrn.imd.massosync.presentation.components.MassoTopBar
+import br.ufrn.imd.massosync.presentation.state.CadastroClienteFormState
 import br.ufrn.imd.massosync.presentation.theme.MassoSyncTheme
+import br.ufrn.imd.massosync.presentation.viewmodel.MassoViewModel
 
 @Composable
 fun CadastroClienteScreen(
+    viewModel: MassoViewModel,
     onSalvar: (nome: String, telefone: String) -> Unit,
     modifier: Modifier = Modifier,
     onVoltar: (() -> Unit)? = null
 ) {
-    var nome by remember { mutableStateOf("") }
-    var telefone by remember { mutableStateOf("") }
-    var nomeModificado by remember { mutableStateOf(false) }
-    var telefoneModificado by remember { mutableStateOf(false) }
+    val formState by viewModel.cadastroFormState.collectAsStateWithLifecycle()
 
-    val nomeValido = nome.isNotBlank()
-    val telefoneValido = telefone.trim().length >= 8
-    val formularioValido = nomeValido && telefoneValido
+    CadastroClienteScreen(
+        formState = formState,
+        onNomeChange = viewModel::atualizarNomeCadastro,
+        onTelefoneChange = viewModel::atualizarTelefoneCadastro,
+        onSalvar = onSalvar,
+        modifier = modifier,
+        onVoltar = onVoltar
+    )
+}
+
+@Composable
+fun CadastroClienteScreen(
+    formState: CadastroClienteFormState,
+    onNomeChange: (String) -> Unit,
+    onTelefoneChange: (String) -> Unit,
+    onSalvar: (nome: String, telefone: String) -> Unit,
+    modifier: Modifier = Modifier,
+    onVoltar: (() -> Unit)? = null
+) {
+    val nome = formState.nome
+    val telefone = formState.telefone
+    val nomeModificado = formState.nomeModificado
+    val telefoneModificado = formState.telefoneModificado
+    val nomeValido = formState.nomeValido
+    val telefoneValido = formState.telefoneValido
+    val formularioValido = formState.formularioValido
 
     Scaffold(
         topBar = {
@@ -79,10 +100,7 @@ fun CadastroClienteScreen(
 
             OutlinedTextField(
                 value = nome,
-                onValueChange = {
-                    nome = it
-                    nomeModificado = true
-                },
+                onValueChange = onNomeChange,
                 label = { Text("Nome completo *") },
                 placeholder = { Text("Ex: Maria Silva") },
                 isError = nomeModificado && !nomeValido,
@@ -104,10 +122,7 @@ fun CadastroClienteScreen(
 
             OutlinedTextField(
                 value = telefone,
-                onValueChange = {
-                    telefone = it
-                    telefoneModificado = true
-                },
+                onValueChange = onTelefoneChange,
                 label = { Text("Telefone / WhatsApp *") },
                 placeholder = { Text("Ex: (11) 98765-4321") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -153,6 +168,9 @@ fun CadastroClienteScreen(
 fun CadastroClienteScreenPreview() {
     MassoSyncTheme {
         CadastroClienteScreen(
+            formState = CadastroClienteFormState(),
+            onNomeChange = {},
+            onTelefoneChange = {},
             onSalvar = { _, _ -> },
             onVoltar = {}
         )

@@ -3,6 +3,7 @@ package br.ufrn.imd.massosync.presentation.state
 import br.ufrn.imd.massosync.domain.model.Cliente
 import br.ufrn.imd.massosync.domain.model.FalhaDominio
 import br.ufrn.imd.massosync.domain.model.Sessao
+import br.ufrn.imd.massosync.domain.model.Tecnica
 
 sealed interface EstadoTela {
     data object Carregando : EstadoTela
@@ -33,13 +34,50 @@ fun FalhaDominio.paraEstadoErro(): EstadoTela.Erro = when (this) {
     )
 }
 
+sealed interface PainelDireito {
+    data object Nenhum : PainelDireito
+    data object NovoCliente : PainelDireito
+    data class NovaSessao(val clienteId: String) : PainelDireito
+}
+
+data class CadastroClienteFormState(
+    val nome: String = "",
+    val telefone: String = "",
+    val nomeModificado: Boolean = false,
+    val telefoneModificado: Boolean = false
+) {
+    val nomeValido: Boolean
+        get() = nome.isNotBlank()
+
+    val telefoneValido: Boolean
+        get() = telefone.trim().length >= 8
+
+    val formularioValido: Boolean
+        get() = nomeValido && telefoneValido
+}
+
+data class NovaSessaoFormState(
+    val tecnicaSelecionada: String = Tecnica.MASSAGEM_RELAXANTE.titulo,
+    val data: String = "16/10/2026",
+    val observacoes: String = "",
+    val dataModificada: Boolean = false
+) {
+    val dataValida: Boolean
+        get() = data.isNotBlank() && data.trim().length >= 8
+
+    val formularioValido: Boolean
+        get() = dataValida && tecnicaSelecionada.isNotBlank()
+}
+
 data class ClientesUiState(
     val estadoTela: EstadoTela = EstadoTela.Carregando,
     val clientes: List<Cliente> = emptyList(),
     val sessoes: List<Sessao> = emptyList(),
     val clienteSelecionadoId: String? = null,
+    val painelDireito: PainelDireito = PainelDireito.Nenhum,
     val mostrarAvisoDesatualizado: Boolean = false,
-    val mensagemAvisoOffline: String? = null
+    val mensagemAvisoOffline: String? = null,
+    val avisoFalhaSalvar: String? = null
 ) {
     fun buscarClientePorId(id: String): Cliente? =
         clientes.firstOrNull { it.id == id }

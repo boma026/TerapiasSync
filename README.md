@@ -105,8 +105,9 @@ Todos os testes de ViewModel (com Turbine e dublês), testes de repositório (Kt
    - Persistência multiplataforma com Jetpack DataStore Preferences (`DataStoreMassoLocalDataSource`).
    - Os dados cadastrados sobrevivem ao fechamento do aplicativo e permitem abrir o app sem rede exibindo o último conteúdo salvo com banner informativo.
 5. **Testes Automatizados e CI:**
-   - **7 testes de ViewModel** com Turbine, `runTest`, `StandardTestDispatcher` e dublês (`MassoViewModelTest`).
+   - **8 testes de ViewModel** com Turbine, `runTest`, `StandardTestDispatcher` e dublês (`MassoViewModelTest`).
    - **3 testes de Repositório/Rede** com Ktor `MockEngine` (`MassoRepositoryImplTest`).
+   - **1 teste de Montagem de Módulo DI** com Koin (`AppModuleTest`).
    - **8 testes de Interface** com `runComposeUiTest` cobrindo todas as telas, formulário válido/inválido, navegação e estados vazio/erro (`MassoUiTest`).
 
 ### Sprint 1 — Interface, Navegação, Adaptatividade e Acessibilidade
@@ -117,6 +118,38 @@ Todos os testes de ViewModel (com Turbine e dublês), testes de repositório (Kt
   ```
 - **Adaptatividade:** Layout em pilha para telas compactas (< 600 dp) e **Master-Detail** em duas colunas para telas médias/expandidas (≥ 600 dp).
 - **Acessibilidade:** `contentDescription`, cabeçalhos semânticos (`heading()`), alvos de toque mínimos de 48 × 48 dp e `Role.RadioButton`.
+
+---
+
+## ✅ Checklist por Sprint
+
+### Sprint 0
+- [x] Repositório público, app compila e roda nos alvos Android e desktop
+- [x] CI verde: `ktlintCheck` + `detekt`
+- [x] `docs/proposta.md` com justificativa de plataforma-alvo e backend
+- [x] 1 tela em Compose com componente próprio
+- [x] Coorte (A/B), integração e intenção de multiplataforma declaradas
+- [x] Vídeo 5 min
+
+### Sprint 1
+- [x] Todas as telas do MVP
+- [x] Navigation Compose: rotas tipadas, com argumento, ≥1 deep link
+- [x] Material 3 com modo claro/escuro
+- [x] Layout adaptado a ≥2 tamanhos de janela, sem quebra
+- [x] Acessibilidade: descrição de conteúdo, cores pelos papéis do tema, alvos ≥48dp
+- [x] Formulário com validação
+- [x] Vídeo 5 min
+
+### Sprint 2 (final)
+- [x] Estado com ViewModel multiplataforma e `StateFlow`
+- [x] Camadas `data`/`domain`/`presentation`; domínio sem import de Compose
+- [x] Estados `Carregando`/`Erro`/`Vazio`/`Sucesso` modelados por interface selada
+- [x] Dados reais do backend escolhido, via Ktor Client, com DTO separado
+- [x] Falha de conexão e resposta inválida com estado de tela próprio
+- [x] Dados do usuário sobrevivem ao fechamento do app (DataStore)
+- [x] ≥5 testes de interface e ≥5 testes de ViewModel com Turbine, verdes no CI
+- [x] `docs/arquitetura.md`, `README.md` e APK de debug numa release
+- [ ] Vídeo 5 min
 
 ---
 
