@@ -5,3 +5,7 @@ interface Platform {
 }
 
 expect fun getPlatform(): Platform
+
+expect fun obterUrlBaseBackend(): String
+
+expect fun obterCaminhoPersistencia(): String

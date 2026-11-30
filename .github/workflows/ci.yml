@@ -14,6 +14,11 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Install Linux Graphics Dependencies for Compose Desktop UI Tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libegl1 libfontconfig1
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -24,11 +29,11 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # Obs: as ferramentas de linting (ktlintCheck e detekt) podem falhar na primeira execução 
-      # se não estiverem configuradas nos plugins do gradle. Esta etapa ficará aqui para cumprir a T7.
-      # Se os plugins não existirem, comente esta linha e use apenas o assembleDebug.
       - name: Run Lint and Detekt
         run: ./gradlew ktlintCheck detekt
+
+      - name: Run Desktop Unit and UI Tests
+        run: ./gradlew :desktopApp:desktopTest
 
       - name: Build Android App (assembleDebug)
         run: ./gradlew :androidApp:assembleDebug
