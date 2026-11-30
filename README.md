@@ -1,82 +1,124 @@
-# TerapiasSync 💆‍♀️📱
+# TerapiasSync (MassoSync) 💆‍♀️📱
 
-**TerapiasSync** é um aplicativo móvel voltado para terapeutas autônomos registrarem seus atendimentos. O aplicativo centraliza os dados dos clientes e os tratamentos realizados de forma rápida, funcionando totalmente **offline** durante os atendimentos.
+**MassoSync** é um aplicativo multiplataforma voltado para terapeutas autônomos registrarem seus atendimentos. O aplicativo centraliza os dados dos clientes e os tratamentos realizados de forma rápida, funcionando com estratégia **offline-first** (dados reais via backend com cópia local persistida em disco para uso sem internet).
 
-Este projeto é desenvolvido com **Kotlin Multiplatform (KMP)** e **Compose Multiplatform**, compartilhando 100% da interface e da lógica de negócios entre as plataformas alvo.
+Este projeto é desenvolvido com **Kotlin Multiplatform (KMP)** e **Compose Multiplatform**, compartilhando 100% da interface e da lógica de negócios no `commonMain`.
+
+---
 
 ## 🎯 Visão e MVP
 O MVP (Produto Mínimo Viável) foca no essencial para o terapeuta no momento do atendimento:
 * Cadastro simplificado de clientes.
-* Registro de sessões com detalhamento da técnica (massagem relaxante, reflexologia, etc).
-* Visualização do histórico de evolução.
-* Funcionamento offline com banco de dados local.
+* Registro de sessões com detalhamento da técnica (*Massagem Relaxante*, *Reflexologia Podal* e *Termoterapia*).
+* Visualização do histórico de evolução ordenado da sessão mais recente para a mais antiga.
+* Funcionamento offline com persistência local (sobrevive ao fechamento do app e abre sem rede exibindo o último conteúdo salvo com aviso de dados offline).
 
-Para mais detalhes sobre as justificativas e o escopo do projeto, consulte nossa [Proposta de Projeto](docs/proposta.md).
+Documentação complementar:
+* [Proposta do Projeto](docs/proposta.md)
+* [Histórias de Usuário](docs/user-stories.md)
+* [Arquitetura e Gerenciamento de Estado (`docs/arquitetura.md`)](docs/arquitetura.md)
+* [Registro de Uso de IA (`docs/uso-de-ia.md`)](docs/uso-de-ia.md)
 
-## 🛠️ Tecnologias Utilizadas
-* **Linguagem:** Kotlin
-* **Framework:** Compose Multiplatform (Interface compartilhada) e Kotlin Multiplatform (Lógica compartilhada)
-* **Arquitetura:** MVVM com Navigation Compose e StateFlow
-* **Injeção de Dependência:** Koin
-* **Banco de Dados (Offline):** Room ou SQLDelight (a ser definido)
-* **Backend (Futuro):** Supabase (PostgreSQL + Autenticação)
-* **Alvos:** Android (Principal) e Desktop (Para desenvolvimento rápido)
+---
 
-## 🚀 Como Rodar o Projeto
+## 🛠️ Tecnologias e Arquitetura
+* **Linguagem:** Kotlin Multiplatform (`commonMain`, `androidMain`, `jvmMain`, `iosMain`)
+* **Interface:** Compose Multiplatform com Material 3 e layout adaptativo (`WindowWidthSizeClass`)
+* **Arquitetura:** Camadas separadas (`domain`, `data`, `presentation`) + MVVM com `ViewModel` multiplataforma e `StateFlow` imutável
+* **Estados de Interface:** Classes seladas (`EstadoTela` e `DetalheClienteEstado`: `Carregando`, `Vazio`, `Sucesso` e `Erro`) tratadas com `when` exaustivo (sem `else`)
+* **Injeção de Dependência:** Koin (`koin-core`, `koin-compose`, `koin-compose-viewmodel`)
+* **Rede e Serialização:** Ktor Client (`expectSuccess = true`) + `kotlinx.serialization` (`ignoreUnknownKeys = true`) com DTOs separados das entidades de domínio e mapeamento para falhas do domínio (`FalhaDominio.SemConexao` e `FalhaDominio.RespostaInvalida`)
+* **Persistência Local:** Jetpack DataStore Preferences Core multiplataforma (`filesDir` no Android e diretório do usuário no Desktop)
+* **Testes Automatizados:** Turbine + `kotlinx-coroutines-test` (ViewModel), Ktor `MockEngine` (Repositório) e `runComposeUiTest` (Testes de Interface no alvo Desktop)
 
-### Android
-Para rodar a versão Android, você pode abrir o projeto no **Android Studio**, selecionar o módulo `androidApp` na barra superior (Run Configurations) e clicar em *Play* usando um emulador (ex: API 34+).
+---
 
-Ou via linha de comando:
+## 🚀 Como Rodar o Projeto (em menos de 15 minutos)
+
+### 1. Pré-requisitos
+* **JDK 17** ou superior instalado e configurado no `JAVA_HOME`.
+* **Android SDK** (API 34+) caso deseje compilar/executar o alvo Android (via Android Studio).
+* Não é necessária nenhuma configuração manual de chave para rodar localmente: o aplicativo possui persistência local automática e suporte a servidor configurável.
+
+### 2. Como Apontar para o Backend
+O endereço base do backend é resolvido por plataforma via `expect`/`actual` (`obterUrlBaseBackend()`):
+* **Android (Emulador):** aponta por padrão para `http://10.0.2.2:8080` (com permissão `android.permission.INTERNET` no `AndroidManifest.xml`).
+* **Desktop (JVM):** aponta por padrão para `http://localhost:8080`, podendo ser sobrescrito pela variável de ambiente `MASSOSYNC_API_URL` ou propriedade JVM `-Dmassosync.api.url`.
+  * **Modo API REST / Backend:** aponte `MASSOSYNC_API_URL` para a URL do servidor (endpoints `GET/POST /clientes` e `GET/POST /sessoes`).
+  * **Modo Memória (sem servidor externo):** defina `MASSOSYNC_API_URL=memoria` para simular respostas online imediatas em memória.
+  * **Modo Offline (sem rede):** se o backend não estiver acessível na porta configurada, o app faz fallback automático para a cópia local persistida no **DataStore**, exibindo o último conteúdo recebido e um aviso de que os dados podem estar desatualizados.
+
+Exemplo no Desktop apontando para um backend específico ou modo memória:
 ```bash
-./gradlew :androidApp:assembleDebug
+# Linux / macOS
+MASSOSYNC_API_URL=http://localhost:8080 ./gradlew :desktopApp:run
+
+# Windows (PowerShell)
+$env:MASSOSYNC_API_URL="memoria"; .\gradlew.bat :desktopApp:run
 ```
 
-### Desktop (Windows/Mac/Linux)
-A versão Desktop é ideal para testar a interface de forma instantânea sem precisar de emulador.
-No Android Studio, você pode rodar acessando a aba Gradle > `desktopApp` > `Tasks` > `compose desktop` > `run`.
-
-Ou via linha de comando:
+### 3. Executando o App
+#### Desktop (Windows / macOS / Linux)
 ```bash
 ./gradlew :desktopApp:run
 ```
 
+#### Android (APK de Debug)
+Para gerar o APK de debug via linha de comando:
+```bash
+./gradlew :androidApp:assembleDebug
+```
+O APK gerado ficará em `androidApp/build/outputs/apk/debug/androidApp-debug.apk` (também anexado na Release do GitHub).
+
+### 4. Como Rodar os Testes e Linters
+Todos os testes de ViewModel (com Turbine e dublês), testes de repositório (Ktor MockEngine) e testes de interface (`runComposeUiTest`) rodam no alvo Desktop:
+
+```bash
+# Rodar todos os testes (ViewModel + Repositório + UI Compose Desktop)
+./gradlew :desktopApp:desktopTest
+# ou diretamente no módulo compartilhado:
+./gradlew :shared:jvmTest
+
+# Rodar verificação de estilo e análise estática (ktlint + detekt)
+./gradlew ktlintCheck detekt
+```
+> **Nota para Linux (CI / Ubuntu):** Para executar os testes de UI do Compose Desktop em ambientes Linux headless, instale antes as bibliotecas gráficas: `sudo apt-get install -y libgl1 libegl1 libfontconfig1`.
+
 ---
 
-## 📱 Sprint 1 — Interface, Navegação e Adaptatividade
+## 📦 Entregas por Sprint
 
-Nesta sprint foram implementadas as telas do MVP, o fluxo de navegação, a adaptatividade para múltiplas larguras de tela e recursos de acessibilidade:
+### Sprint 2 — Arquitetura, Dados Reais, Persistência Offline e Testes
+1. **Estado e Arquitetura (`domain`, `data`, `presentation`):**
+   - `MassoViewModel` e `DetalheClienteViewModel` com `StateFlow` imutável e `MutableStateFlow` privado.
+   - Telas coletando estado com `collectAsStateWithLifecycle()` sem regras de negócio em `@Composable`.
+   - Domínio puro em `br.ufrn.imd.massosync.domain` sem dependências de Compose, Ktor, DataStore ou Koin.
+   - Repositório definido por interface no domínio (`MassoRepository`) e injetado via Koin.
+2. **Estados da Interface:**
+   - Classes seladas `EstadoTela` e `DetalheClienteEstado` (`Carregando`, `Vazio`, `Sucesso`, `Erro`) renderizadas com `when` sem `else`.
+   - Indicador de carregamento com `contentDescription`, tela vazia com mensagem e botão de ação, e tela de erro com mensagem específica e botão `"Tentar novamente"`.
+3. **Dados Reais e Tratamento de Erros de Rede:**
+   - Cliente HTTP Ktor com `expectSuccess = true` e `kotlinx.serialization` com `ignoreUnknownKeys = true`.
+   - DTOs (`ClienteDto`, `SessaoDto`) isolados no pacote `data.dto` com mapeamento explícito (`toDomain()` / `toDto()`).
+   - Conversão de falhas HTTP/JSON/IO para `FalhaDominio.SemConexao` e `FalhaDominio.RespostaInvalida`, cada uma com estado visual próprio (`TipoErroTela.SEM_CONEXAO` e `TipoErroTela.RESPOSTA_INVALIDA`).
+4. **Persistência Local (Offline-First):**
+   - Persistência multiplataforma com Jetpack DataStore Preferences (`DataStoreMassoLocalDataSource`).
+   - Os dados cadastrados sobrevivem ao fechamento do aplicativo e permitem abrir o app sem rede exibindo o último conteúdo salvo com banner informativo.
+5. **Testes Automatizados e CI:**
+   - **7 testes de ViewModel** com Turbine, `runTest`, `StandardTestDispatcher` e dublês (`MassoViewModelTest`).
+   - **3 testes de Repositório/Rede** com Ktor `MockEngine` (`MassoRepositoryImplTest`).
+   - **8 testes de Interface** com `runComposeUiTest` cobrindo todas as telas, formulário válido/inválido, navegação e estados vazio/erro (`MassoUiTest`).
 
-### 1. Telas do MVP
-- **Listagem de Clientes (`ClientesScreen`):** exibe os clientes cadastrados com informações de contato, resumo do último atendimento e botão flutuante para novo cadastro.
-- **Detalhes e Histórico (`DetalheClienteScreen`):** dados completos do cliente e histórico de sessões ordenado da mais recente para a mais antiga, além de botão para registrar atendimento.
-- **Cadastro de Cliente (`CadastroClienteScreen`):** formulário com validação em tempo real (botão desabilitado enquanto nome ou telefone forem inválidos).
-- **Registro de Sessão (`NovaSessaoScreen`):** formulário vinculado ao cliente com seletor acessível das técnicas do MVP (*Massagem Relaxante*, *Reflexologia Podal* e *Termoterapia*), data e observações clínicas.
-- Tratamento de estados vazios em todas as telas com mensagens orientadoras e componentes com `@Preview`.
+### Sprint 1 — Interface, Navegação, Adaptatividade e Acessibilidade
+- **Telas do MVP:** `ClientesScreen`, `DetalheClienteScreen`, `CadastroClienteScreen` e `NovaSessaoScreen`.
+- **Navegação Tipada e Deep Link:** Rotas `@Serializable` e suporte a `massosync://cliente/{clienteId}`:
+  ```bash
+  adb shell am start -a android.intent.action.VIEW -d "massosync://cliente/1"
+  ```
+- **Adaptatividade:** Layout em pilha para telas compactas (< 600 dp) e **Master-Detail** em duas colunas para telas médias/expandidas (≥ 600 dp).
+- **Acessibilidade:** `contentDescription`, cabeçalhos semânticos (`heading()`), alvos de toque mínimos de 48 × 48 dp e `Role.RadioButton`.
 
-### 2. Navegação e Deep Link
-- Implementada com **Navigation Compose** no `commonMain`, com rotas tipadas usando `@Serializable` (`Clientes`, `CadastroCliente`, `DetalheCliente`, `NovaSessao`).
-- Suporte a **Deep Link** no esquema `massosync://cliente/{clienteId}`.
-- Para testar via ADB em emulador ou dispositivo conectado:
-```bash
-adb shell am start -a android.intent.action.VIEW -d "massosync://cliente/1"
-```
+---
 
-### 3. Tema e Adaptatividade
-- Tema Material 3 com suporte a modo claro e escuro (`MassoSyncTheme`), aplicando estritamente os papéis de cores (`primary`, `surface`, `error`, etc.).
-- Layout adaptativo baseado em `currentWindowAdaptiveInfo().windowSizeClass`:
-  - **Largura Compacta (< 600 dp):** pilha de navegação tradicional (um destino por vez).
-  - **Largura Média / Expandida (≥ 600 dp - Desktop / Tablet / Celular deitado):** layout **Master-Detail** com painel duplo (lista à esquerda e detalhes/atendimentos à direita).
-- Prevenção de overflow com `safeDrawingPadding()` e áreas de rolagem (`LazyColumn`).
-
-### 4. Acessibilidade
-- Descrições de conteúdo (`contentDescription`) em botões de ação e ícones interativos.
-- Marcação semântica de cabeçalhos (`heading()`).
-- Alvos de toque garantidos com dimensão mínima de 48 × 48 dp.
-- Seleção de técnicas com suporte a leitores de tela (`Modifier.selectable` e `Role.RadioButton`).
-
-### 5. Vídeo de Demonstração (5 minutos)
-- 🔗 **Link do vídeo:** *(Inserir aqui o link do YouTube/Google Drive gravado pela equipe)*
-
-### 6. Registro de Uso de Inteligência Artificial
-- Documentado em detalhes em [`docs/uso-de-ia.md`](docs/uso-de-ia.md).
+## 🎥 Vídeo de Demonstração (5 minutos)
+* 🔗 **Link do vídeo:** *(Inserir aqui o link do YouTube/Google Drive gravado pela equipe)*

@@ -26,3 +26,9 @@ compose.desktop {
         }
     }
 }
+
+tasks.register("desktopTest") {
+    group = "verification"
+    description = "Runs the desktop tests in the shared module."
+    dependsOn(":shared:jvmTest")
+}

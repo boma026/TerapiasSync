@@ -5,18 +5,36 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import br.ufrn.imd.massosync.data.MassoRepository
-import br.ufrn.imd.massosync.ui.screens.AdaptiveAppScreen
-import br.ufrn.imd.massosync.ui.theme.MassoSyncTheme
+import br.ufrn.imd.massosync.di.criarModuloApp
+import br.ufrn.imd.massosync.presentation.screens.AdaptiveAppScreen
+import br.ufrn.imd.massosync.presentation.theme.MassoSyncTheme
+import br.ufrn.imd.massosync.presentation.viewmodel.MassoViewModel
+import org.koin.compose.KoinApplication
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 @Preview
-fun App() {
-    val repository = remember { MassoRepository() }
+fun App(
+    viewModel: MassoViewModel? = null
+) {
+    if (viewModel != null) {
+        AppContent(viewModel = viewModel)
+    } else {
+        KoinApplication(application = {
+            modules(criarModuloApp())
+        }) {
+            val koinVm: MassoViewModel = koinViewModel()
+            AppContent(viewModel = koinVm)
+        }
+    }
+}
 
+@Composable
+private fun AppContent(
+    viewModel: MassoViewModel
+) {
     MassoSyncTheme {
         Surface(
             modifier = Modifier
@@ -25,7 +43,7 @@ fun App() {
             color = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onBackground
         ) {
-            AdaptiveAppScreen(repository = repository)
+            AdaptiveAppScreen(viewModel = viewModel)
         }
     }
 }
