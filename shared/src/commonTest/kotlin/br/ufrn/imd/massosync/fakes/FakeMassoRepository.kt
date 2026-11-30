@@ -10,18 +10,24 @@ import br.ufrn.imd.massosync.domain.model.Sessao
 import br.ufrn.imd.massosync.domain.model.Tecnica
 import br.ufrn.imd.massosync.domain.repository.DadosMasso
 import br.ufrn.imd.massosync.domain.repository.MassoRepository
+import kotlinx.coroutines.delay
 
 class FakeMassoRepository(
     clientesIniciais: List<Cliente> = clientesPadrao(),
     sessoesIniciais: List<Sessao> = sessoesPadrao(),
     var falhaParaLancar: FalhaDominio? = null,
-    var origemLocalDesatualizada: Boolean = false
+    var falhaAoSalvar: FalhaDominio? = null,
+    var origemLocalDesatualizada: Boolean = false,
+    var demoraVirtualMs: Long = 50L
 ) : MassoRepository {
 
     private val clientes = clientesIniciais.toMutableList()
     private val sessoes = sessoesIniciais.toMutableList()
 
     override suspend fun obterDados(): DadosMasso {
+        if (demoraVirtualMs > 0) {
+            delay(demoraVirtualMs)
+        }
         falhaParaLancar?.let { throw it }
         return DadosMasso(
             clientes = clientes.toList(),
@@ -32,6 +38,10 @@ class FakeMassoRepository(
     }
 
     override suspend fun adicionarCliente(nome: String, telefone: String): Cliente {
+        if (demoraVirtualMs > 0) {
+            delay(demoraVirtualMs)
+        }
+        falhaAoSalvar?.let { throw it }
         val novo = Cliente(
             id = (clientes.size + 1).toString(),
             nome = nome.trim(),
@@ -47,6 +57,10 @@ class FakeMassoRepository(
         data: String,
         observacoes: String
     ): Sessao {
+        if (demoraVirtualMs > 0) {
+            delay(demoraVirtualMs)
+        }
+        falhaAoSalvar?.let { throw it }
         val nova = Sessao(
             id = (sessoes.size + 101).toString(),
             clienteId = clienteId,

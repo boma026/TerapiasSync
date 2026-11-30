@@ -10,9 +10,6 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,6 +26,7 @@ import br.ufrn.imd.massosync.presentation.navigation.Routes
 import br.ufrn.imd.massosync.presentation.state.ClientesUiState
 import br.ufrn.imd.massosync.presentation.state.DetalheClienteEstado
 import br.ufrn.imd.massosync.presentation.state.EstadoTela
+import br.ufrn.imd.massosync.presentation.state.PainelDireito
 import br.ufrn.imd.massosync.presentation.viewmodel.MassoViewModel
 
 @Composable
@@ -88,6 +86,9 @@ private fun LayoutCompacto(
     navController: NavHostController,
     modifier: Modifier = Modifier
 ) {
+    val mensagemAviso = uiState.avisoFalhaSalvar ?: uiState.mensagemAvisoOffline
+    val mostrarAviso = uiState.mostrarAvisoDesatualizado || uiState.avisoFalhaSalvar != null
+
     NavHost(
         navController = navController,
         startDestination = Routes.Clientes,
@@ -96,13 +97,14 @@ private fun LayoutCompacto(
         composable<Routes.Clientes> {
             ClientesScreen(
                 estadoTela = uiState.estadoTela,
-                mostrarAvisoDesatualizado = uiState.mostrarAvisoDesatualizado,
-                mensagemAvisoOffline = uiState.mensagemAvisoOffline,
+                mostrarAvisoDesatualizado = mostrarAviso,
+                mensagemAvisoOffline = mensagemAviso,
                 onClienteClick = { id ->
                     viewModel.selecionarCliente(id)
                     navController.navigate(Routes.DetalheCliente(clienteId = id))
                 },
                 onNovoClienteClick = {
+                    viewModel.limparFormularioCliente()
                     navController.navigate(Routes.CadastroCliente)
                 },
                 onTentarNovamente = {
@@ -116,6 +118,7 @@ private fun LayoutCompacto(
 
         composable<Routes.CadastroCliente> {
             CadastroClienteScreen(
+                viewModel = viewModel,
                 onSalvar = { nome, telefone ->
                     viewModel.adicionarCliente(nome, telefone)
                     navController.popBackStack()
@@ -136,6 +139,7 @@ private fun LayoutCompacto(
             DetalheClienteScreen(
                 estado = uiState.obterEstadoDetalhe(route.clienteId),
                 onNovaSessaoClick = { id ->
+                    viewModel.limparFormularioSessao()
                     navController.navigate(Routes.NovaSessao(clienteId = id))
                 },
                 onTentarNovamente = {
@@ -152,6 +156,7 @@ private fun LayoutCompacto(
             val cliente = uiState.buscarClientePorId(route.clienteId)
 
             NovaSessaoScreen(
+                viewModel = viewModel,
                 cliente = cliente,
                 onSalvar = { tecnica, data, obs ->
                     viewModel.adicionarSessao(route.clienteId, tecnica, data, obs)
@@ -165,21 +170,14 @@ private fun LayoutCompacto(
     }
 }
 
-private sealed interface PainelDireito {
-    data object Nenhum : PainelDireito
-    data object NovoCliente : PainelDireito
-    data class NovaSessao(val clienteId: String) : PainelDireito
-}
-
 @Composable
 private fun LayoutLargo(
     uiState: ClientesUiState,
     viewModel: MassoViewModel,
     modifier: Modifier = Modifier
 ) {
-    var painelDireito by remember {
-        mutableStateOf<PainelDireito>(PainelDireito.Nenhum)
-    }
+    val mensagemAviso = uiState.avisoFalhaSalvar ?: uiState.mensagemAvisoOffline
+    val mostrarAviso = uiState.mostrarAvisoDesatualizado || uiState.avisoFalhaSalvar != null
 
     Row(modifier = modifier.fillMaxSize()) {
         Box(
@@ -189,14 +187,13 @@ private fun LayoutLargo(
         ) {
             ClientesScreen(
                 estadoTela = uiState.estadoTela,
-                mostrarAvisoDesatualizado = uiState.mostrarAvisoDesatualizado,
-                mensagemAvisoOffline = uiState.mensagemAvisoOffline,
+                mostrarAvisoDesatualizado = mostrarAviso,
+                mensagemAvisoOffline = mensagemAviso,
                 onClienteClick = { id ->
                     viewModel.selecionarCliente(id)
-                    painelDireito = PainelDireito.Nenhum
                 },
                 onNovoClienteClick = {
-                    painelDireito = PainelDireito.NovoCliente
+                    viewModel.definirPainelDireito(PainelDireito.NovoCliente)
                 },
                 onTentarNovamente = {
                     viewModel.tentarNovamente()
@@ -214,28 +211,28 @@ private fun LayoutLargo(
                 .weight(1f)
                 .fillMaxHeight()
         ) {
-            when (val painel = painelDireito) {
+            when (val painel = uiState.painelDireito) {
                 is PainelDireito.NovoCliente -> {
                     CadastroClienteScreen(
+                        viewModel = viewModel,
                         onSalvar = { nome, telefone ->
                             viewModel.adicionarCliente(nome, telefone)
-                            painelDireito = PainelDireito.Nenhum
                         },
                         onVoltar = {
-                            painelDireito = PainelDireito.Nenhum
+                            viewModel.definirPainelDireito(PainelDireito.Nenhum)
                         }
                     )
                 }
                 is PainelDireito.NovaSessao -> {
                     val cliente = uiState.buscarClientePorId(painel.clienteId)
                     NovaSessaoScreen(
+                        viewModel = viewModel,
                         cliente = cliente,
                         onSalvar = { tecnica, data, obs ->
                             viewModel.adicionarSessao(painel.clienteId, tecnica, data, obs)
-                            painelDireito = PainelDireito.Nenhum
                         },
                         onVoltar = {
-                            painelDireito = PainelDireito.Nenhum
+                            viewModel.definirPainelDireito(PainelDireito.Nenhum)
                         }
                     )
                 }
@@ -245,7 +242,7 @@ private fun LayoutLargo(
                         DetalheClienteScreen(
                             estado = uiState.obterEstadoDetalhe(idAtual),
                             onNovaSessaoClick = { id ->
-                                painelDireito = PainelDireito.NovaSessao(id)
+                                viewModel.definirPainelDireito(PainelDireito.NovaSessao(id))
                             },
                             onTentarNovamente = {
                                 viewModel.tentarNovamente()

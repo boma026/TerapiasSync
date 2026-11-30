@@ -19,12 +19,29 @@ import br.ufrn.imd.massosync.presentation.state.EstadoTela
 import br.ufrn.imd.massosync.presentation.state.TipoErroTela
 import br.ufrn.imd.massosync.presentation.theme.MassoSyncTheme
 import br.ufrn.imd.massosync.presentation.viewmodel.MassoViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class MassoUiTest {
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     @Test
     fun `ClientesScreen deve exibir lista de clientes quando estado for Sucesso`() = runComposeUiTest {
@@ -127,9 +144,13 @@ class MassoUiTest {
 
     @Test
     fun `CadastroClienteScreen deve manter botao desabilitado quando formulario for invalido`() = runComposeUiTest {
+        val repository = FakeMassoRepository(demoraVirtualMs = 0L)
+        val viewModel = MassoViewModel(repository)
+
         setContent {
             MassoSyncTheme {
                 CadastroClienteScreen(
+                    viewModel = viewModel,
                     onSalvar = { _, _ -> }
                 )
             }
@@ -144,12 +165,15 @@ class MassoUiTest {
 
     @Test
     fun `CadastroClienteScreen deve habilitar botao e salvar quando formulario for valido`() = runComposeUiTest {
+        val repository = FakeMassoRepository(demoraVirtualMs = 0L)
+        val viewModel = MassoViewModel(repository)
         var nomeSalvo = ""
         var telefoneSalvo = ""
 
         setContent {
             MassoSyncTheme {
                 CadastroClienteScreen(
+                    viewModel = viewModel,
                     onSalvar = { nome, telefone ->
                         nomeSalvo = nome
                         telefoneSalvo = telefone
@@ -168,6 +192,8 @@ class MassoUiTest {
 
     @Test
     fun `NovaSessaoScreen deve validar data e registrar atendimento valido`() = runComposeUiTest {
+        val repository = FakeMassoRepository(demoraVirtualMs = 0L)
+        val viewModel = MassoViewModel(repository)
         val cliente = Cliente("1", "Maria Silva", "(11) 98765-4321")
         var tecnicaRegistrada = ""
         var dataRegistrada = ""
@@ -175,6 +201,7 @@ class MassoUiTest {
         setContent {
             MassoSyncTheme {
                 NovaSessaoScreen(
+                    viewModel = viewModel,
                     cliente = cliente,
                     onSalvar = { tecnica, data, _ ->
                         tecnicaRegistrada = tecnica
@@ -199,7 +226,7 @@ class MassoUiTest {
 
     @Test
     fun `AdaptiveAppScreen deve navegar para cadastro de novo cliente e exibir na tela`() = runComposeUiTest {
-        val repository = FakeMassoRepository()
+        val repository = FakeMassoRepository(demoraVirtualMs = 0L)
         val viewModel = MassoViewModel(repository)
 
         setContent {

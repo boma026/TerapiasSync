@@ -17,6 +17,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -159,6 +160,31 @@ class MassoViewModelTest {
             val estadoComNovaSessao = awaitItem()
             assertEquals(2, estadoComNovaSessao.sessoes.size)
             assertEquals("25/11/2026", estadoComNovaSessao.listarSessoesPorCliente("1").first().data)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `quando salvar falhar deve manter os dados na tela e mostrar um aviso`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val repository = FakeMassoRepository(
+            falhaAoSalvar = FalhaDominio.SemConexao
+        )
+        val viewModel = MassoViewModel(repository)
+
+        viewModel.uiState.test {
+            assertIs<EstadoTela.Carregando>(awaitItem().estadoTela)
+
+            val estadoCarregado = awaitItem()
+            assertIs<EstadoTela.Sucesso>(estadoCarregado.estadoTela)
+            assertEquals(2, estadoCarregado.clientes.size)
+
+            viewModel.adicionarCliente("Cliente Com Erro", "(84) 99999-0000")
+
+            val estadoAposFalha = awaitItem()
+            val sucessoMantido = assertIs<EstadoTela.Sucesso>(estadoAposFalha.estadoTela)
+            assertEquals(2, sucessoMantido.clientes.size)
+            assertNotNull(estadoAposFalha.avisoFalhaSalvar)
             cancelAndIgnoreRemainingEvents()
         }
     }

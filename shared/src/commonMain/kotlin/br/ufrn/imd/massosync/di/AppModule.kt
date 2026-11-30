@@ -17,7 +17,8 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 fun criarModuloApp(
-    usarApiMemoria: Boolean = obterUrlBaseBackend().equals("memoria", ignoreCase = true)
+    usarApiMemoria: Boolean = obterUrlBaseBackend().equals("memoria", ignoreCase = true),
+    localDataSourceOverride: MassoLocalDataSource? = null
 ): Module = module {
     single { criarHttpClientPadrao() }
 
@@ -30,17 +31,21 @@ fun criarModuloApp(
     }
 
     single<MassoLocalDataSource> {
-        val dataStore = DataStoreMassoLocalDataSource.criarDataStorePadrao()
-        val local = DataStoreMassoLocalDataSource(dataStore)
-        runBlocking {
-            if (local.lerCache() == null) {
-                local.salvarCache(
-                    clientes = InMemoryMassoRemoteDataSource.clientesPadrao(),
-                    sessoes = InMemoryMassoRemoteDataSource.sessoesPadrao()
-                )
+        if (localDataSourceOverride != null) {
+            localDataSourceOverride
+        } else {
+            val dataStore = DataStoreMassoLocalDataSource.criarDataStorePadrao()
+            val local = DataStoreMassoLocalDataSource(dataStore)
+            runBlocking {
+                if (local.lerCache() == null) {
+                    local.salvarCache(
+                        clientes = InMemoryMassoRemoteDataSource.clientesPadrao(),
+                        sessoes = InMemoryMassoRemoteDataSource.sessoesPadrao()
+                    )
+                }
             }
+            local
         }
-        local
     }
 
     single<MassoRepository> {

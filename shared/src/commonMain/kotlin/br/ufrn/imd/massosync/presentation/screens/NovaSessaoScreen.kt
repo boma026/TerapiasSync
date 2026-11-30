@@ -16,35 +16,59 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.ufrn.imd.massosync.domain.model.Cliente
-import br.ufrn.imd.massosync.domain.model.Tecnica
 import br.ufrn.imd.massosync.presentation.components.MassoTopBar
 import br.ufrn.imd.massosync.presentation.components.TecnicaSelector
+import br.ufrn.imd.massosync.presentation.state.NovaSessaoFormState
 import br.ufrn.imd.massosync.presentation.theme.MassoSyncTheme
+import br.ufrn.imd.massosync.presentation.viewmodel.MassoViewModel
 
 @Composable
 fun NovaSessaoScreen(
+    viewModel: MassoViewModel,
     cliente: Cliente?,
     onSalvar: (tecnica: String, data: String, observacoes: String) -> Unit,
     modifier: Modifier = Modifier,
     onVoltar: (() -> Unit)? = null
 ) {
-    var tecnicaSelecionada by remember { mutableStateOf(Tecnica.MASSAGEM_RELAXANTE.titulo) }
-    var data by remember { mutableStateOf("16/10/2026") }
-    var observacoes by remember { mutableStateOf("") }
-    var dataModificada by remember { mutableStateOf(false) }
+    val formState by viewModel.novaSessaoFormState.collectAsStateWithLifecycle()
 
-    val dataValida = data.isNotBlank() && data.trim().length >= 8
-    val formularioValido = dataValida && tecnicaSelecionada.isNotBlank()
+    NovaSessaoScreen(
+        formState = formState,
+        cliente = cliente,
+        onTecnicaChange = viewModel::atualizarTecnicaSessao,
+        onDataChange = viewModel::atualizarDataSessao,
+        onObservacoesChange = viewModel::atualizarObservacoesSessao,
+        onSalvar = onSalvar,
+        modifier = modifier,
+        onVoltar = onVoltar
+    )
+}
+
+@Composable
+fun NovaSessaoScreen(
+    formState: NovaSessaoFormState,
+    cliente: Cliente?,
+    onTecnicaChange: (String) -> Unit,
+    onDataChange: (String) -> Unit,
+    onObservacoesChange: (String) -> Unit,
+    onSalvar: (tecnica: String, data: String, observacoes: String) -> Unit,
+    modifier: Modifier = Modifier,
+    onVoltar: (() -> Unit)? = null
+) {
+    val tecnicaSelecionada = formState.tecnicaSelecionada
+    val data = formState.data
+    val observacoes = formState.observacoes
+    val dataModificada = formState.dataModificada
+    val dataValida = formState.dataValida
+    val formularioValido = formState.formularioValido
 
     Scaffold(
         topBar = {
@@ -73,17 +97,14 @@ fun NovaSessaoScreen(
 
             TecnicaSelector(
                 tecnicaSelecionada = tecnicaSelecionada,
-                onTecnicaSelecionada = { tecnicaSelecionada = it }
+                onTecnicaSelecionada = onTecnicaChange
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
             OutlinedTextField(
                 value = data,
-                onValueChange = {
-                    data = it
-                    dataModificada = true
-                },
+                onValueChange = onDataChange,
                 label = { Text("Data do Atendimento (DD/MM/AAAA) *") },
                 placeholder = { Text("Ex: 16/10/2026") },
                 isError = dataModificada && !dataValida,
@@ -105,7 +126,7 @@ fun NovaSessaoScreen(
 
             OutlinedTextField(
                 value = observacoes,
-                onValueChange = { observacoes = it },
+                onValueChange = onObservacoesChange,
                 label = { Text("Evolução / Observações Clínicas") },
                 placeholder = { Text("Ex: Queixa de dor na coluna; boa resposta à massagem.") },
                 minLines = 3,
@@ -143,7 +164,11 @@ fun NovaSessaoScreenPreview() {
     val mockCliente = Cliente("1", "Maria Silva", "(11) 98765-4321")
     MassoSyncTheme {
         NovaSessaoScreen(
+            formState = NovaSessaoFormState(),
             cliente = mockCliente,
+            onTecnicaChange = {},
+            onDataChange = {},
+            onObservacoesChange = {},
             onSalvar = { _, _, _ -> },
             onVoltar = {}
         )
