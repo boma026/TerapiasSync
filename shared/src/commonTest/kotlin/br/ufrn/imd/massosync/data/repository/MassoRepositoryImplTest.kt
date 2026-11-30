@@ -49,7 +49,8 @@ class MassoRepositoryImplTest {
             val jsonBody = if (path.endsWith("/clientes")) {
                 """[{"id":"1","nome":"Maria Silva","telefone":"(11) 98765-4321","campo_novo_backend":"ignorado"}]"""
             } else {
-                """[{"id":"101","cliente_id":"1","tecnica":"Termoterapia","data":"10/10/2026","observacoes":"Ok","extra":123}]"""
+                """[{"id":"101","cliente_id":"1","tecnica":"Termoterapia",""" +
+                    """"data":"10/10/2026","observacoes":"Ok","extra":123}]"""
             }
             respond(
                 content = jsonBody,

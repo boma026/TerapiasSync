@@ -3,7 +3,6 @@ package br.ufrn.imd.massosync.data.repository
 import br.ufrn.imd.massosync.data.dto.ClienteDto
 import br.ufrn.imd.massosync.data.dto.SessaoDto
 import br.ufrn.imd.massosync.data.dto.toDomain
-import br.ufrn.imd.massosync.data.dto.toDto
 import br.ufrn.imd.massosync.data.local.MassoLocalDataSource
 import br.ufrn.imd.massosync.data.remote.MassoRemoteDataSource
 import br.ufrn.imd.massosync.domain.model.Cliente

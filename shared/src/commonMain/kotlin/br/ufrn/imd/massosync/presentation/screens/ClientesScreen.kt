@@ -86,7 +86,8 @@ fun ClientesScreen(
                 is EstadoTela.Vazio -> {
                     EmptyStateView(
                         titulo = "Nenhum cliente cadastrado",
-                        mensagem = "Toque no botão '+' abaixo ou no convite para cadastrar seu primeiro cliente e começar o acompanhamento.",
+                        mensagem = "Toque no botão '+' abaixo ou no convite para cadastrar " +
+                            "seu primeiro cliente e começar o acompanhamento.",
                         textoAcao = "Cadastrar primeiro cliente",
                         onAcaoClick = onNovoClienteClick,
                         modifier = Modifier.fillMaxSize()
